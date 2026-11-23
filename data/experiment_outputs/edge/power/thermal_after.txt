@@ -1,0 +1,7 @@
+soc-thermal 35153
+bigcore0-thermal 35153
+bigcore1-thermal 35153
+littlecore-thermal 35153
+center-thermal 33307
+gpu-thermal 33307
+npu-thermal 34230

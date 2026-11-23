@@ -1,0 +1,221 @@
+<title>验证集烟头双人核对</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: sticky control bar (progress, filters, pager) over a dense review grid of crop cards; keyboard drives the focused card. */
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --fg:#1d2420; --muted:#5f6a63; --line:#d9ddd7;
+  --accent:#2f6f5a; --yes:#1f7a4d; --yes-bg:#dff2e7; --no:#9a3b2e; --no-bg:#f6e2de; --unsure:#8a6a12; --unsure-bg:#f5ecd0;
+  --focus:#d39b00;
+  --font-ui:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --tile:180px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1c2320; --fg:#e7ece8; --muted:#9aa69f; --line:#2c3531;
+  --accent:#6fc2a2; --yes:#6fd69c; --yes-bg:#173527; --no:#f19a8b; --no-bg:#3a1f1a; --unsure:#e8c45c; --unsure-bg:#352c12; --focus:#f0c040; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1c2320; --fg:#e7ece8; --muted:#9aa69f; --line:#2c3531;
+  --accent:#6fc2a2; --yes:#6fd69c; --yes-bg:#173527; --no:#f19a8b; --no-bg:#3a1f1a; --unsure:#e8c45c; --unsure-bg:#352c12; --focus:#f0c040; color-scheme:dark}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--font-ui);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font-size:18px;margin:0;font-weight:650;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px;margin:0;max-width:70ch;line-height:1.5}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.stat.y{color:var(--yes);border-color:var(--yes)} .stat.n{color:var(--no);border-color:var(--no)} .stat.u{color:var(--unsure);border-color:var(--unsure)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1 1 200px;min-width:120px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--fg);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.pager{display:flex;align-items:center;gap:8px;font-family:var(--font-num);font-size:13px}
+.note{font-size:12px;color:var(--muted)}
+.warn{font-size:13px;color:var(--no);background:var(--no-bg);padding:6px 10px;border-radius:6px}
+kbd{font-family:var(--font-num);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+main{padding-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;outline:none}
+.card.focus{box-shadow:0 0 0 3px var(--focus);border-color:var(--focus)}
+.card[data-v="y"]{border-color:var(--yes)} .card[data-v="n"]{border-color:var(--no)} .card[data-v="u"]{border-color:var(--unsure)}
+.img{width:100%;aspect-ratio:1/1;max-width:100%;background-repeat:no-repeat;background-color:#2a2a2a;cursor:pointer}
+.meta{display:flex;justify-content:space-between;padding:6px 8px 0;font-family:var(--font-num);font-size:11px;color:var(--muted)}
+.chip{font-size:11px;padding:1px 6px;border-radius:999px}
+.chip.y{background:var(--yes-bg);color:var(--yes)} .chip.n{background:var(--no-bg);color:var(--no)} .chip.u{background:var(--unsure-bg);color:var(--unsure)}
+.acts{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;padding:8px}
+.acts button{font:inherit;font-size:13px;border-radius:7px;padding:7px 0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.acts .y:hover,.acts .y[aria-pressed="true"]{background:var(--yes-bg);color:var(--yes);border-color:var(--yes)}
+.acts .n:hover,.acts .n[aria-pressed="true"]{background:var(--no-bg);color:var(--no);border-color:var(--no)}
+.acts .u{padding:7px 8px}
+.acts .u:hover,.acts .u[aria-pressed="true"]{background:var(--unsure-bg);color:var(--unsure);border-color:var(--unsure)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+@media (max-width:480px){:root{--tile:150px} h1{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+
+<header>
+  <div class="row">
+    <h1>验证集烟头双人核对</h1>
+    <div class="stats" id="stats"></div>
+    <div class="bar" title="已判断比例"><i id="prog"></i></div>
+  </div>
+  <div class="row">
+    <div class="seg" role="group" aria-label="核对者" id="modes">
+      <button data-m="r1" aria-pressed="true">核对者 1</button>
+      <button data-m="r2" aria-pressed="false">核对者 2</button>
+    </div>
+    <span class="note" id="modenote"></span>
+  </div>
+  <p class="sub">每张图来自验证集的原始照片，黄色角框标出一个位置：可能是人工标注，也可能是模型的检测，顺序已经打乱。请判断框内是不是真实的烟头（含烟蒂、烟头碎段）；看不清就选"不确定"。两位核对者各自独立判断，看不到对方的结果。键盘：<kbd>1</kbd> 是烟头　<kbd>2</kbd> 不是　<kbd>3</kbd> 不确定　<kbd>←</kbd><kbd>→</kbd> 移动，判断后自动跳到下一张未判断的图。</p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="筛选" id="filters">
+      <button data-f="todo" aria-pressed="true">未判断</button>
+      <button data-f="all" aria-pressed="false">全部</button>
+      <button data-f="y" aria-pressed="false">是烟头</button>
+      <button data-f="n" aria-pressed="false">不是</button>
+      <button data-f="u" aria-pressed="false">不确定</button>
+    </div>
+    <div class="pager"><button class="btn" id="prev">上一页</button><span id="pinfo"></span><button class="btn" id="next">下一页</button></div>
+    <div class="confirm" id="bulk">
+      <button class="btn" id="bulkN">本页未判断的全部标为"不是"</button>
+    </div>
+    <span class="note" id="save"></span>
+  </div>
+  <div class="warn" id="warn" hidden></div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>这个筛选下没有图片。</div>
+</main>
+
+<script>
+const NALL=1017, G=10, PER=48, SRC="";
+const R2=[];
+const MODES={r1:{col:'val_r1',ids:[...Array(NALL).keys()],ls:'val-review-r1',label:{}},
+             r2:{col:'val_r2',ids:[...Array(NALL).keys()],ls:'val-review-r2',label:{}}};
+let mode='r1'; try{const m=localStorage.getItem('val-review-mode'); if(m&&MODES[m]) mode=m;}catch(e){}
+let filter='todo', page=0, focusId=null, db=null;
+const pending={r1:{},r2:{}}; const chain={r1:{},r2:{}};
+const $=s=>document.querySelector(s);
+const cid=i=>'v'+String(i).padStart(5,'0');
+const sheetOf=i=>Math.floor(i/(G*G));
+const sheetKey=s=>'sheet_'+String(s).padStart(3,'0');
+const M=()=>MODES[mode];
+const NAMES={y:'是烟头',n:'不是',u:'不确定'};
+for(const k in MODES){try{Object.assign(MODES[k].label,JSON.parse(localStorage.getItem(MODES[k].ls)||'{}'))}catch(e){}}
+function lsSet(k){try{localStorage.setItem(MODES[k].ls,JSON.stringify(MODES[k].label))}catch(e){}}
+function list(){const L=M().label; return M().ids.filter(i=>{const v=L[cid(i)]; return filter==='all'||(filter==='todo'&&!v)||filter===v;});}
+function stats(){
+  const L=M().label; let y=0,n=0,u=0; for(const i of M().ids){const v=L[cid(i)]; if(v==='y')y++; else if(v==='n')n++; else if(v==='u')u++;}
+  const done=y+n+u, tot=M().ids.length;
+  $('#stats').innerHTML=`<span class="stat">${done} / ${tot}</span><span class="stat y">是烟头 ${y}</span><span class="stat n">不是 ${n}</span><span class="stat u">不确定 ${u}</span>`;
+  $('#prog').style.width=(100*done/tot).toFixed(1)+'%';
+  $('#modenote').textContent='当前：核对者 '+(mode==='r1'?'1':'2')+'，结果单独保存。';
+  document.querySelectorAll('#modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mode));
+  $('#bulk').hidden = true;
+}
+function tileSize(){const c=document.querySelector('.img'); return c?c.clientWidth:180}
+function cardMeta(i,v){return `<span>${cid(i)}${mode==='r1'&&SRC[i]==='H'?' · 难样本':''}</span>${v?`<span class="chip ${v}">${NAMES[v]}</span>`:''}`}
+function render(keepFocus){
+  const L=list(); const pages=Math.max(1,Math.ceil(L.length/PER)); if(page>=pages) page=pages-1;
+  const slice=L.slice(page*PER,(page+1)*PER), lab=M().label;
+  $('#pinfo').textContent=`${L.length? page+1:0} / ${L.length?pages:0} 页 · ${L.length} 张`;
+  $('#empty').hidden=slice.length>0;
+  const g=$('#grid'); g.innerHTML='';
+  for(const i of slice){
+    const v=lab[cid(i)]||'';
+    const c=document.createElement('div'); c.className='card'; c.dataset.i=i; c.dataset.v=v; c.tabIndex=-1;
+    c.innerHTML=`<div class="img" role="img" aria-label="候选 ${cid(i)}"></div><div class="meta">${cardMeta(i,v)}</div>
+      <div class="acts"><button class="y" aria-pressed="${v==='y'}">是烟头</button><button class="n" aria-pressed="${v==='n'}">不是</button><button class="u" aria-pressed="${v==='u'}" title="不确定">?</button></div>`;
+    c.querySelector('.img').addEventListener('click',()=>setFocus(i));
+    for(const k of ['y','n','u']) c.querySelector('.'+k).addEventListener('click',()=>judge(i,k));
+    g.appendChild(c);
+  }
+  paint();
+  if(!keepFocus||!slice.includes(focusId)) focusId=slice.length?slice[0]:null;
+  markFocus(); stats();
+}
+function paint(){
+  const s=tileSize();
+  document.querySelectorAll('.card').forEach(c=>{const i=+c.dataset.i, sh=sheetOf(i), j=i%(G*G);
+    const im=c.querySelector('.img'); im.style.backgroundImage=`url("sprites/sprite_${String(sh).padStart(3,'0')}.jpg")`;
+    im.style.backgroundSize=`${G*s}px ${G*s}px`; im.style.backgroundPosition=`-${(j%G)*s}px -${Math.floor(j/G)*s}px`;});
+}
+function markFocus(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('focus',+c.dataset.i===focusId));
+  const f=document.querySelector('.card.focus'); if(f) f.scrollIntoView({block:'nearest'});}
+function setFocus(i){focusId=i; markFocus();}
+function judge(i,v){
+  const lab=M().label, id=cid(i); if(lab[id]===v) return;
+  lab[id]=v; lsSet(mode); save(mode,sheetOf(i));
+  const cards=[...document.querySelectorAll('.card')]; const idx=cards.findIndex(c=>+c.dataset.i===i);
+  const c=cards[idx]; if(c){c.dataset.v=v; c.querySelectorAll('.acts button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains(v))); c.querySelector('.meta').innerHTML=cardMeta(i,v);}
+  let nxt=null; for(let k=idx+1;k<cards.length;k++){ if(!lab[cid(+cards[k].dataset.i)]){nxt=+cards[k].dataset.i;break;} }
+  stats();
+  if(nxt!==null) setFocus(nxt); else if(filter==='todo') setTimeout(()=>render(false),250);
+}
+function sheetData(k,s){const o={}, lab=MODES[k].label; for(let i=s*G*G;i<Math.min(NALL,(s+1)*G*G);i++){const v=lab[cid(i)]; if(v) o[cid(i)]=v;} return o;}
+function save(k,s){
+  if(!db){ $('#save').textContent='已保存在本浏览器'; return; }
+  pending[k][s]=(pending[k][s]||0)+1; $('#save').textContent='保存中…';
+  chain[k][s]=(chain[k][s]||Promise.resolve()).then(()=>db.collection(MODES[k].col).doc(sheetKey(s)).set({labels:sheetData(k,s),updated:Date.now()}))
+    .then(()=>{pending[k][s]--; if(!Object.values(pending[k]).some(x=>x>0)) $('#save').textContent='已保存';})
+    .catch(e=>{pending[k][s]--; $('#save').textContent=''; showWarn(e&&e.code==='invalid_argument'?'你在这个页面上只有查看权限，判断无法保存。请页面所有者把你设为可编辑。':'保存失败（'+(e&&e.code||'未知')+'），请稍后再点一次。');});
+}
+function showWarn(t){const w=$('#warn'); w.textContent=t; w.hidden=false;}
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m; try{localStorage.setItem('val-review-mode',mode)}catch(e){} filter='todo'; page=0;
+  document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='todo')); render(false);}));
+document.querySelectorAll('#filters button').forEach(b=>b.addEventListener('click',()=>{
+  filter=b.dataset.f; page=0; document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b)); render(false);}));
+$('#prev').addEventListener('click',()=>{if(page>0){page--; render(false); window.scrollTo(0,0);}});
+$('#next').addEventListener('click',()=>{page++; render(false); window.scrollTo(0,0);});
+function bindBulk(){
+  $('#bulk').innerHTML='<button class="btn" id="bulkN">本页未判断的全部标为"不是"</button>';
+  $('#bulkN').onclick=()=>{
+    $('#bulk').innerHTML='<span>确认把本页所有未判断的图标为"不是"？</span><button class="btn" id="bulkYes">确认</button><button class="btn" id="bulkNo">取消</button>';
+    $('#bulkNo').onclick=bindBulk;
+    $('#bulkYes').onclick=()=>{const sheets=new Set(), lab=M().label;
+      document.querySelectorAll('.card').forEach(c=>{const i=+c.dataset.i; if(!lab[cid(i)]){lab[cid(i)]='n'; sheets.add(sheetOf(i));}});
+      lsSet(mode); sheets.forEach(s=>save(mode,s)); bindBulk(); render(false);};
+  };
+}
+bindBulk();
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;
+  const cards=[...document.querySelectorAll('.card')]; const idx=cards.findIndex(c=>+c.dataset.i===focusId);
+  if(['1','y','Y'].includes(e.key)&&focusId!==null){judge(focusId,'y'); e.preventDefault();}
+  else if(['2','n','N'].includes(e.key)&&focusId!==null){judge(focusId,'n'); e.preventDefault();}
+  else if(['3','u','U','?'].includes(e.key)&&focusId!==null){judge(focusId,'u'); e.preventDefault();}
+  else if(e.key==='ArrowRight'&&idx<cards.length-1){setFocus(+cards[idx+1].dataset.i); e.preventDefault();}
+  else if(e.key==='ArrowLeft'&&idx>0){setFocus(+cards[idx-1].dataset.i); e.preventDefault();}
+});
+window.addEventListener('resize',paint);
+render(false);
+(async()=>{
+  try{ db=window.claude? await window.claude.use('db'):null; }catch(e){db=null}
+  if(!db){ $('#save').textContent='判断保存在本浏览器（可导出）';
+    $('#save').insertAdjacentHTML('afterend',' <button class="btn" id="exportBtn">导出判断 / Export labels (JSON)</button>');
+    $('#exportBtn').onclick=()=>{const o={r1:MODES.r1.label,r2:MODES.r2.label};const b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='val_labels.json';a.click();};
+    return; }
+  $('#save').textContent='已连接';
+  for(const k of ['r1','r2']){
+    db.collection(MODES[k].col).onSnapshot(snap=>{
+      let changed=false; const lab=MODES[k].label;
+      for(const d of snap.docs){ const s=+d.id.split('_')[1]; if(pending[k][s]>0) continue;
+        const L=(d.data()||{}).labels||{};
+        for(let i=s*G*G;i<Math.min(NALL,(s+1)*G*G);i++){const key=cid(i);
+          if(L[key]&&lab[key]!==L[key]){lab[key]=L[key]; changed=true;}
+          else if(!L[key]&&lab[key]){delete lab[key]; changed=true;}}
+      }
+      if(changed){ lsSet(k); if(k===mode) render(true); }
+    },e=>showWarn('无法读取已保存的判断（'+e.code+'），刷新页面再试。'));
+  }
+})();
+</script>

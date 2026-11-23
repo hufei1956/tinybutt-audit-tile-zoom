@@ -1,0 +1,12 @@
+# Tested with Python 3.10/3.11, CUDA 12.x, 2x RTX 5090.
+ultralytics==8.4.7       # version used in the paper
+torch==2.7.0            # CUDA 12.8 build used in the paper
+numpy
+scipy
+scikit-learn
+opencv-python
+pillow
+matplotlib
+requests
+# Edge deployment (Sec. 4.10): PC conversion env with rknn-toolkit2==2.3.0, onnx==1.16.1, setuptools<70 (Python 3.10);
+# board: rknn-toolkit-lite2==2.3.0 with librknnrt 2.3.0 (Python 3.8).

@@ -1,0 +1,18 @@
+{
+ "dist": {
+  "median_butt": 0.0,
+  "median_random": 0.0,
+  "AUC(butt>random)": 0.636753999312188
+ },
+ "dens": {
+  "median_butt": 0.19143616190029691,
+  "median_random": 0.17682584202586285,
+  "AUC(butt>random)": 0.5372981799954596
+ },
+ "gstd": {
+  "median_butt": 34.89461950042333,
+  "median_random": 30.431202332736923,
+  "AUC(butt>random)": 0.5884878025754738
+ },
+ "interpretation": "AUC<0.5 for dist and >0.5 for dens => butts sit closer to edges/clutter than random points"
+}

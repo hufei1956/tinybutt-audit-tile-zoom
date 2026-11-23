@@ -1,0 +1,27 @@
+{
+ "1": {
+  "auto_confusers": 653,
+  "human_confusers": 662,
+  "images": 2625
+ },
+ "2": {
+  "auto_confusers": 680,
+  "human_confusers": 651,
+  "images": 2591
+ },
+ "3": {
+  "auto_confusers": 450,
+  "human_confusers": 1678,
+  "images": 2592
+ },
+ "4": {
+  "auto_confusers": 545,
+  "human_confusers": 1136,
+  "images": 2643
+ },
+ "5": {
+  "auto_confusers": 615,
+  "human_confusers": 1192,
+  "images": 2595
+ }
+}

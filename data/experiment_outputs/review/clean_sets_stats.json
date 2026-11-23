@@ -1,0 +1,37 @@
+{
+ "1": {
+  "rand_kept": 987,
+  "rand_removed": 13,
+  "hard_removed_in_all": 157,
+  "hard_kept": 500
+ },
+ "2": {
+  "rand_kept": 996,
+  "rand_removed": 4,
+  "hard_removed_in_all": 176,
+  "hard_kept": 500
+ },
+ "3": {
+  "rand_kept": 970,
+  "rand_removed": 30,
+  "hard_removed_in_all": 179,
+  "hard_kept": 500
+ },
+ "4": {
+  "rand_kept": 977,
+  "rand_removed": 23,
+  "hard_removed_in_all": 228,
+  "hard_kept": 500
+ },
+ "5": {
+  "rand_kept": 978,
+  "rand_removed": 22,
+  "hard_removed_in_all": 209,
+  "hard_kept": 500
+ },
+ "recovered": {
+  "images": 41,
+  "tiles": 121,
+  "boxes_in_tiles": 125
+ }
+}

@@ -1,0 +1,38 @@
+W rknn-toolkit-lite2 version: 2.3.0
+W Query dynamic range failed. Ret code: RKNN_ERR_MODEL_INVALID. (If it is a static shape RKNN model, please ignore the above warning message.)
+W rknn-toolkit-lite2 version: 2.3.0
+W Query dynamic range failed. Ret code: RKNN_ERR_MODEL_INVALID. (If it is a static shape RKNN model, please ignore the above warning message.)
+W rknn-toolkit-lite2 version: 2.3.0
+W Query dynamic range failed. Ret code: RKNN_ERR_MODEL_INVALID. (If it is a static shape RKNN model, please ignore the above warning message.)
+2026-11-09 10:17:46 -> 2026-11-09 10:18:46  idle_0        images 0  passes 0
+2026-11-09 10:18:46 -> 2026-11-09 10:20:46  full_1core_0  images 584  passes 584
+2026-11-09 10:20:46 -> 2026-11-09 10:21:16  cool_0        images 0  passes 0
+2026-11-09 10:21:16 -> 2026-11-09 10:23:17  sahi_3core_0  images 158  passes 1592
+2026-11-09 10:23:17 -> 2026-11-09 10:23:47  cool_0        images 0  passes 0
+2026-11-09 10:23:47 -> 2026-11-09 10:25:49  recipe_1core_0 images 53  passes 666
+2026-11-09 10:25:49 -> 2026-11-09 10:26:19  cool_0        images 0  passes 0
+2026-11-09 10:26:19 -> 2026-11-09 10:28:20  recipe_3core_0 images 143  passes 1770
+2026-11-09 10:28:20 -> 2026-11-09 10:28:50  cool_0        images 0  passes 0
+2026-11-09 10:28:50 -> 2026-11-09 10:29:50  idle_1        images 0  passes 0
+2026-11-09 10:29:50 -> 2026-11-09 10:31:50  full_1core_1  images 592  passes 592
+2026-11-09 10:31:50 -> 2026-11-09 10:32:20  cool_1        images 0  passes 0
+2026-11-09 10:32:20 -> 2026-11-09 10:34:21  sahi_3core_1  images 158  passes 1592
+2026-11-09 10:34:21 -> 2026-11-09 10:34:51  cool_1        images 0  passes 0
+2026-11-09 10:34:51 -> 2026-11-09 10:36:53  recipe_1core_1 images 52  passes 644
+2026-11-09 10:36:53 -> 2026-11-09 10:37:23  cool_1        images 0  passes 0
+2026-11-09 10:37:23 -> 2026-11-09 10:39:23  recipe_3core_1 images 142  passes 1748
+2026-11-09 10:39:23 -> 2026-11-09 10:39:53  cool_1        images 0  passes 0
+2026-11-09 10:39:53 -> 2026-11-09 10:40:54  idle_end      images 0  passes 0
+POWER DONE
+I RKNN: [10:17:38.256] RKNN Runtime Information, librknnrt version: 2.3.0 (c949ad889d@2024-11-07T11:35:33)
+I RKNN: [10:17:38.257] RKNN Driver Information, version: 0.9.8
+I RKNN: [10:17:38.259] RKNN Model Information, version: 6, toolkit version: 2.3.0(compiler version: 2.3.0 (c949ad889d@2024-11-07T11:39:30)), target: RKNPU v2, target platform: rk3588, framework name: ONNX, framework layout: NCHW, model inference type: static_shape
+W RKNN: [10:17:38.312] query RKNN_QUERY_INPUT_DYNAMIC_RANGE error, rknn model is static shape type, please export rknn with dynamic_shapes
+I RKNN: [10:17:38.415] RKNN Runtime Information, librknnrt version: 2.3.0 (c949ad889d@2024-11-07T11:35:33)
+I RKNN: [10:17:38.415] RKNN Driver Information, version: 0.9.8
+I RKNN: [10:17:38.416] RKNN Model Information, version: 6, toolkit version: 2.3.0(compiler version: 2.3.0 (c949ad889d@2024-11-07T11:39:30)), target: RKNPU v2, target platform: rk3588, framework name: ONNX, framework layout: NCHW, model inference type: static_shape
+W RKNN: [10:17:38.462] query RKNN_QUERY_INPUT_DYNAMIC_RANGE error, rknn model is static shape type, please export rknn with dynamic_shapes
+I RKNN: [10:17:38.569] RKNN Runtime Information, librknnrt version: 2.3.0 (c949ad889d@2024-11-07T11:35:33)
+I RKNN: [10:17:38.569] RKNN Driver Information, version: 0.9.8
+I RKNN: [10:17:38.569] RKNN Model Information, version: 6, toolkit version: 2.3.0(compiler version: 2.3.0 (c949ad889d@2024-11-07T11:39:30)), target: RKNPU v2, target platform: rk3588, framework name: ONNX, framework layout: NCHW, model inference type: static_shape
+W RKNN: [10:17:38.614] query RKNN_QUERY_INPUT_DYNAMIC_RANGE error, rknn model is static shape type, please export rknn with dynamic_shapes

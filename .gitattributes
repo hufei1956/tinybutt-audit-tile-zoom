@@ -1,0 +1,2 @@
+# Preserve the original bytes of the archived research data.
+data/** -text

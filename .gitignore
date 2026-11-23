@@ -1,0 +1,7 @@
+work/
+results/
+_cloudsrc/
+__pycache__/
+*.pt
+*.cache
+runs/

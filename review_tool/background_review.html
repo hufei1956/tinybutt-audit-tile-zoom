@@ -1,0 +1,221 @@
+<title>烟头漏标核对</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: sticky control bar (progress, filters, pager) over a dense review grid of crop cards; keyboard drives the focused card. */
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --fg:#1d2420; --muted:#5f6a63; --line:#d9ddd7;
+  --accent:#2f6f5a; --yes:#1f7a4d; --yes-bg:#dff2e7; --no:#9a3b2e; --no-bg:#f6e2de; --unsure:#8a6a12; --unsure-bg:#f5ecd0;
+  --focus:#d39b00;
+  --font-ui:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --tile:180px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1c2320; --fg:#e7ece8; --muted:#9aa69f; --line:#2c3531;
+  --accent:#6fc2a2; --yes:#6fd69c; --yes-bg:#173527; --no:#f19a8b; --no-bg:#3a1f1a; --unsure:#e8c45c; --unsure-bg:#352c12; --focus:#f0c040; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1c2320; --fg:#e7ece8; --muted:#9aa69f; --line:#2c3531;
+  --accent:#6fc2a2; --yes:#6fd69c; --yes-bg:#173527; --no:#f19a8b; --no-bg:#3a1f1a; --unsure:#e8c45c; --unsure-bg:#352c12; --focus:#f0c040; color-scheme:dark}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--font-ui);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font-size:18px;margin:0;font-weight:650;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px;margin:0;max-width:70ch;line-height:1.5}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.stat.y{color:var(--yes);border-color:var(--yes)} .stat.n{color:var(--no);border-color:var(--no)} .stat.u{color:var(--unsure);border-color:var(--unsure)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1 1 200px;min-width:120px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--fg);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.pager{display:flex;align-items:center;gap:8px;font-family:var(--font-num);font-size:13px}
+.note{font-size:12px;color:var(--muted)}
+.warn{font-size:13px;color:var(--no);background:var(--no-bg);padding:6px 10px;border-radius:6px}
+kbd{font-family:var(--font-num);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+main{padding-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;outline:none}
+.card.focus{box-shadow:0 0 0 3px var(--focus);border-color:var(--focus)}
+.card[data-v="y"]{border-color:var(--yes)} .card[data-v="n"]{border-color:var(--no)} .card[data-v="u"]{border-color:var(--unsure)}
+.img{width:100%;aspect-ratio:1/1;max-width:100%;background-repeat:no-repeat;background-color:#2a2a2a;cursor:pointer}
+.meta{display:flex;justify-content:space-between;padding:6px 8px 0;font-family:var(--font-num);font-size:11px;color:var(--muted)}
+.chip{font-size:11px;padding:1px 6px;border-radius:999px}
+.chip.y{background:var(--yes-bg);color:var(--yes)} .chip.n{background:var(--no-bg);color:var(--no)} .chip.u{background:var(--unsure-bg);color:var(--unsure)}
+.acts{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;padding:8px}
+.acts button{font:inherit;font-size:13px;border-radius:7px;padding:7px 0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.acts .y:hover,.acts .y[aria-pressed="true"]{background:var(--yes-bg);color:var(--yes);border-color:var(--yes)}
+.acts .n:hover,.acts .n[aria-pressed="true"]{background:var(--no-bg);color:var(--no);border-color:var(--no)}
+.acts .u{padding:7px 8px}
+.acts .u:hover,.acts .u[aria-pressed="true"]{background:var(--unsure-bg);color:var(--unsure);border-color:var(--unsure)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+@media (max-width:480px){:root{--tile:150px} h1{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+
+<header>
+  <div class="row">
+    <h1>烟头漏标核对</h1>
+    <div class="stats" id="stats"></div>
+    <div class="bar" title="已判断比例"><i id="prog"></i></div>
+  </div>
+  <div class="row">
+    <div class="seg" role="group" aria-label="核对者" id="modes">
+      <button data-m="r1" aria-pressed="true">核对者 1（全部 4,493 张）</button>
+      <button data-m="r2" aria-pressed="false">核对者 2（盲评抽样 700 张）</button>
+    </div>
+    <span class="note" id="modenote"></span>
+  </div>
+  <p class="sub">每张图来自"不含烟头"的 TACO 背景图，黄色角框是检测模型认为像烟头的位置。判断框内是不是真实的烟头（含烟蒂、烟头碎段）。键盘：<kbd>1</kbd> 是烟头　<kbd>2</kbd> 不是　<kbd>3</kbd> 不确定　<kbd>←</kbd><kbd>→</kbd> 移动，判断后自动跳到下一张未判断的图。</p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="筛选" id="filters">
+      <button data-f="todo" aria-pressed="true">未判断</button>
+      <button data-f="all" aria-pressed="false">全部</button>
+      <button data-f="y" aria-pressed="false">是烟头</button>
+      <button data-f="n" aria-pressed="false">不是</button>
+      <button data-f="u" aria-pressed="false">不确定</button>
+    </div>
+    <div class="pager"><button class="btn" id="prev">上一页</button><span id="pinfo"></span><button class="btn" id="next">下一页</button></div>
+    <div class="confirm" id="bulk">
+      <button class="btn" id="bulkN">本页未判断的全部标为"不是"</button>
+    </div>
+    <span class="note" id="save"></span>
+  </div>
+  <div class="warn" id="warn" hidden></div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>这个筛选下没有图片。</div>
+</main>
+
+<script>
+const NALL=4493, G=10, PER=48, SRC="HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHRHHHHHHRHHRHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRRHHHHHHHHHHHHHHHHHHHHHHHHHHRRHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHRHHHHHHRHHHHHHHHHHHHHHHHHHHHHHRHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHRHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHRHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHHRHHHHRHHHHHRHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHHHHRHRHHHHHHHHHHHHRHHHHHHRHHHHHHHHHHHRHRHHHHHHHHHRRHRHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHRHHHRHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHHRHHHHRHHHHRHHRHHHHRHHHHHHHRHHHRHHHHHHHHHHHHHHHHHRHHHHHHHHHHHHHHHHHHHHHHHHRHRHHHHHHHHRHHHHHHHHHHHHHHHHHHHHRHRRHHRHHRHHHHRHRHHHRHHHHRHHHHHHRRHRRHHHHHHHHHHHHHHHHHHHHHHHHHHRHHHHHHRRHHHHHHHHHRRHHHHHRHHHRHHHHHHRHHHHHHHRHHHHHHHHHRRHHHHHHHHHHHHHHHHHHHHHRHHHRHHHHHHHHRHHRHHHHRHHHHHHHHHHHHHHHHHHHHHHRHHRHHHHHHHHHHHHHHRHHHHHHHHRHHHHHHHHRRRHHHHHHHHHRHHRHHRHHHHHHHHHRHHHHHHHHHHHHHHHHHHHRHHHHRRHHHRRHRHHHHRRHRHHHHRHHHHHHRHHHHHHHHHHHHHHHHHHHRHHHHHHHHRHHHRHHHHHHHRHHHHHHHHHRRHHHHHHHHHRHHHRHHRHHHHHHHHHHHHHHHHHHRHRHHHHHHHHHHHHHHHHHHHHRHRHHHHHHHRHRRHHHRHHHHHHHHHHHRHRHHRHHHRRHHHHHHHRHHHRHHHHHHRHHHHHHHHHRHHHHHRHHHHHRHHHHHHHHHHHHHHHHRHHHHRHHHHRHHHHHRHHHHHHHHHHHHHHHHHHHHHRHHHHHRHHHHHHHHRHHHHHHHHHHHHHHHRRRHRHHRHHRHHHHHHHHHRHHHHHHHHRHHHRHHHHHHHHRHRHHHRHHHHHHHRHHHRHHHHHHHHHHHHRRHHHRHRHHHHHHHHHRHHHRHHHHHHHHHRHRHHRHHHHHHHHHHHRHHHHRHHHHHRHHHHRHHRHHHHHHHHRHRHHHHRHHHHHHRHHHHHHHHHHHHHHRHHHHHHRHHHHHHHHRRRHHHHHRHHHRRHHHHRHRHHHRHHHHHHHHHHHHHRHHHHHHHHHHHHHRHHHHHRHHHHHHHHHHHHHHHRHHHHHRHHHHHHHRHHRHRHRHHHRHHHHHHHHHHHHHHHHHHHHRRHHHRRRHRHHHHHHHHHHHRHHRRRHRHHHHHHHHHHHRHHHHHHHHRHHHRRRHHRHHHRHHRRHHRHHHRRHHHRHHRHRHHHHHRHHHHRRHHHHHHHRHHHRHHHHHHRHHHRHHHHHHHHHHHRHHHRRHHHHHHHHHHHHHHHHRHHHHHRRHHHHHHHHHHHHHHHRHHHHRHHHRRHRHRHHRHHRHHHRRHHHHHHRHHHHHHRHHRHHHHHHRRHHHRRHHHHHRRHHHHHHHHHHHHHRHHHHRHHHHHHRHHHRHHHRHHHHRRHHRHHRHHRRHRRHHHHHHHRRRHHHHHHHHHHRHHRHHHHRHHHHRHHHHHRRHHRHHHRRHHHHHHHRHRHHHHHRHHHHHHRHHHRHHHHHHRHHHHHRHHRHHHHHHHHHHHRHHHHHHHHHHRHHHHRHHHHHRRHHHRHHHRHHHHRHHHHHRHRHHHHHHRHRHRHHRHHHRRRHHHRHHHHHRHHHHRHHRHHHHHHHRHHHHHHRHHHHHRHHRHHHHHRHHHHRHHRHHHRHHHHHHHHRHHHHRRRRRHHHHHRHHHHHHHHHHHHRRHHRHHHHHRRRHHHRHRHRRHRHHRHHHHHHHHHHRRRHHRHHHHHHHHHHHRHHRRRRRRHHRHHRHRHRHRHHHHHHRRHHHHHHHRRRHHHHHHHHHHHHHHHHHHHRHHRRHHRHHHRHHHRRRHHRRHRHRHHRHHHRRHRHHRHHRHHHHHHHHRRRRHHHHHHHHHHHHHHHHHRHHHHRHHHHHRHHHHHHHRHHHHHHRRRRHHRHHHRHHHRHHHHHRRHRRHHHHHHHHRHRRHRHHRHRHHHHHHHRRRHHHHHHRHHRHHHHHHHHHHHHHHHHHRHHHHHHHRRHRRHHHHHHHHHRHHHHHHRHHRHHHHHHHHRRRRHHRHRHRRRHHHHHRHHHHHHHHHRRHHHRRHHRRHHRRHHHHHHHHRRHRRHHHHHHHHHRRHHRRHHHHHHHHRHHHHRHHHHHHHHHRHRHRHHRRRHHHHHHHHHRHRRHHHHHRHHHRHHRHHHHHHHRHHHHRHRRHHHRHHHRHRRHHHHRHHHHHHHHHHHRHRHRRRHRRRHHHRHHRRHHHRRHHHHHHHHHHHHHHHHHHHRHRHRRHRRHHHHHHRRHHHHRHHHRHRHHHHHHHHRHH";
+const R2=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 510, 537, 547, 601, 603, 635, 637, 700, 812, 830, 867, 871, 901, 902, 920, 953, 976, 987, 999, 1028, 1077, 1083, 1113, 1249, 1318, 1329, 1361, 1414, 1419, 1437, 1482, 1528, 1530, 1559, 1560, 1565, 1601, 1676, 1678, 1688, 1696, 1705, 1760, 1765, 1787, 1797, 1808, 1894, 1924, 1960, 1974, 1989, 2010, 2041, 2127, 2130, 2133, 2146, 2220, 2222, 2229, 2242, 2243, 2258, 2273, 2278, 2295, 2306, 2341, 2355, 2371, 2373, 2374, 2376, 2388, 2411, 2422, 2425, 2461, 2462, 2474, 2488, 2505, 2508, 2510, 2511, 2536, 2541, 2555, 2558, 2574, 2594, 2596, 2601, 2603, 2610, 2621, 2641, 2643, 2648, 2703, 2734, 2743, 2745, 2771, 2779, 2783, 2784, 2792, 2810, 2845, 2857, 2865, 2899, 2902, 2946, 2958, 2961, 3015, 3045, 3048, 3066, 3112, 3141, 3149, 3150, 3185, 3219, 3243, 3246, 3261, 3282, 3306, 3323, 3337, 3360, 3370, 3383, 3386, 3411, 3426, 3434, 3438, 3461, 3492, 3555, 3572, 3576, 3636, 3640, 3646, 3666, 3680, 3708, 3715, 3775, 3787, 3791, 3796, 3797, 3809, 3825, 3837, 3845, 3851, 3884, 3905, 3907, 3950, 3958, 3972, 3980, 4022, 4050, 4052, 4085, 4090, 4112, 4121, 4122, 4128, 4132, 4149, 4165, 4216, 4255, 4274, 4276, 4293, 4296, 4306, 4307, 4396, 4403, 4430, 4434, 4441, 4443, 4453, 4461];
+const MODES={r1:{col:'review',ids:[...Array(NALL).keys()],ls:'butt-review',label:{}},
+             r2:{col:'review2',ids:R2,ls:'butt-review-r2',label:{}}};
+let mode='r1'; try{const m=localStorage.getItem('butt-review-mode'); if(m&&MODES[m]) mode=m;}catch(e){}
+let filter='todo', page=0, focusId=null, db=null;
+const pending={r1:{},r2:{}}; const chain={r1:{},r2:{}};
+const $=s=>document.querySelector(s);
+const cid=i=>'c'+String(i).padStart(5,'0');
+const sheetOf=i=>Math.floor(i/(G*G));
+const sheetKey=s=>'sheet_'+String(s).padStart(3,'0');
+const M=()=>MODES[mode];
+const NAMES={y:'是烟头',n:'不是',u:'不确定'};
+for(const k in MODES){try{Object.assign(MODES[k].label,JSON.parse(localStorage.getItem(MODES[k].ls)||'{}'))}catch(e){}}
+function lsSet(k){try{localStorage.setItem(MODES[k].ls,JSON.stringify(MODES[k].label))}catch(e){}}
+function list(){const L=M().label; return M().ids.filter(i=>{const v=L[cid(i)]; return filter==='all'||(filter==='todo'&&!v)||filter===v;});}
+function stats(){
+  const L=M().label; let y=0,n=0,u=0; for(const i of M().ids){const v=L[cid(i)]; if(v==='y')y++; else if(v==='n')n++; else if(v==='u')u++;}
+  const done=y+n+u, tot=M().ids.length;
+  $('#stats').innerHTML=`<span class="stat">${done} / ${tot}</span><span class="stat y">是烟头 ${y}</span><span class="stat n">不是 ${n}</span><span class="stat u">不确定 ${u}</span>`;
+  $('#prog').style.width=(100*done/tot).toFixed(1)+'%';
+  $('#modenote').textContent= mode==='r2' ? '盲评：这里看不到核对者 1 的判断，结果单独保存。' : '';
+  document.querySelectorAll('#modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mode));
+  $('#bulk').hidden = mode==='r2';
+}
+function tileSize(){const c=document.querySelector('.img'); return c?c.clientWidth:180}
+function cardMeta(i,v){return `<span>${cid(i)}${mode==='r1'&&SRC[i]==='H'?' · 难样本':''}</span>${v?`<span class="chip ${v}">${NAMES[v]}</span>`:''}`}
+function render(keepFocus){
+  const L=list(); const pages=Math.max(1,Math.ceil(L.length/PER)); if(page>=pages) page=pages-1;
+  const slice=L.slice(page*PER,(page+1)*PER), lab=M().label;
+  $('#pinfo').textContent=`${L.length? page+1:0} / ${L.length?pages:0} 页 · ${L.length} 张`;
+  $('#empty').hidden=slice.length>0;
+  const g=$('#grid'); g.innerHTML='';
+  for(const i of slice){
+    const v=lab[cid(i)]||'';
+    const c=document.createElement('div'); c.className='card'; c.dataset.i=i; c.dataset.v=v; c.tabIndex=-1;
+    c.innerHTML=`<div class="img" role="img" aria-label="候选 ${cid(i)}"></div><div class="meta">${cardMeta(i,v)}</div>
+      <div class="acts"><button class="y" aria-pressed="${v==='y'}">是烟头</button><button class="n" aria-pressed="${v==='n'}">不是</button><button class="u" aria-pressed="${v==='u'}" title="不确定">?</button></div>`;
+    c.querySelector('.img').addEventListener('click',()=>setFocus(i));
+    for(const k of ['y','n','u']) c.querySelector('.'+k).addEventListener('click',()=>judge(i,k));
+    g.appendChild(c);
+  }
+  paint();
+  if(!keepFocus||!slice.includes(focusId)) focusId=slice.length?slice[0]:null;
+  markFocus(); stats();
+}
+function paint(){
+  const s=tileSize();
+  document.querySelectorAll('.card').forEach(c=>{const i=+c.dataset.i, sh=sheetOf(i), j=i%(G*G);
+    const im=c.querySelector('.img'); im.style.backgroundImage=`url("sprites/sprite_${String(sh).padStart(3,'0')}.jpg")`;
+    im.style.backgroundSize=`${G*s}px ${G*s}px`; im.style.backgroundPosition=`-${(j%G)*s}px -${Math.floor(j/G)*s}px`;});
+}
+function markFocus(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('focus',+c.dataset.i===focusId));
+  const f=document.querySelector('.card.focus'); if(f) f.scrollIntoView({block:'nearest'});}
+function setFocus(i){focusId=i; markFocus();}
+function judge(i,v){
+  const lab=M().label, id=cid(i); if(lab[id]===v) return;
+  lab[id]=v; lsSet(mode); save(mode,sheetOf(i));
+  const cards=[...document.querySelectorAll('.card')]; const idx=cards.findIndex(c=>+c.dataset.i===i);
+  const c=cards[idx]; if(c){c.dataset.v=v; c.querySelectorAll('.acts button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains(v))); c.querySelector('.meta').innerHTML=cardMeta(i,v);}
+  let nxt=null; for(let k=idx+1;k<cards.length;k++){ if(!lab[cid(+cards[k].dataset.i)]){nxt=+cards[k].dataset.i;break;} }
+  stats();
+  if(nxt!==null) setFocus(nxt); else if(filter==='todo') setTimeout(()=>render(false),250);
+}
+function sheetData(k,s){const o={}, lab=MODES[k].label; for(let i=s*G*G;i<Math.min(NALL,(s+1)*G*G);i++){const v=lab[cid(i)]; if(v) o[cid(i)]=v;} return o;}
+function save(k,s){
+  if(!db){ $('#save').textContent='已保存在本浏览器'; return; }
+  pending[k][s]=(pending[k][s]||0)+1; $('#save').textContent='保存中…';
+  chain[k][s]=(chain[k][s]||Promise.resolve()).then(()=>db.collection(MODES[k].col).doc(sheetKey(s)).set({labels:sheetData(k,s),updated:Date.now()}))
+    .then(()=>{pending[k][s]--; if(!Object.values(pending[k]).some(x=>x>0)) $('#save').textContent='已保存';})
+    .catch(e=>{pending[k][s]--; $('#save').textContent=''; showWarn(e&&e.code==='invalid_argument'?'你在这个页面上只有查看权限，判断无法保存。请页面所有者把你设为可编辑。':'保存失败（'+(e&&e.code||'未知')+'），请稍后再点一次。');});
+}
+function showWarn(t){const w=$('#warn'); w.textContent=t; w.hidden=false;}
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m; try{localStorage.setItem('butt-review-mode',mode)}catch(e){} filter='todo'; page=0;
+  document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='todo')); render(false);}));
+document.querySelectorAll('#filters button').forEach(b=>b.addEventListener('click',()=>{
+  filter=b.dataset.f; page=0; document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b)); render(false);}));
+$('#prev').addEventListener('click',()=>{if(page>0){page--; render(false); window.scrollTo(0,0);}});
+$('#next').addEventListener('click',()=>{page++; render(false); window.scrollTo(0,0);});
+function bindBulk(){
+  $('#bulk').innerHTML='<button class="btn" id="bulkN">本页未判断的全部标为"不是"</button>';
+  $('#bulkN').onclick=()=>{
+    $('#bulk').innerHTML='<span>确认把本页所有未判断的图标为"不是"？</span><button class="btn" id="bulkYes">确认</button><button class="btn" id="bulkNo">取消</button>';
+    $('#bulkNo').onclick=bindBulk;
+    $('#bulkYes').onclick=()=>{const sheets=new Set(), lab=M().label;
+      document.querySelectorAll('.card').forEach(c=>{const i=+c.dataset.i; if(!lab[cid(i)]){lab[cid(i)]='n'; sheets.add(sheetOf(i));}});
+      lsSet(mode); sheets.forEach(s=>save(mode,s)); bindBulk(); render(false);};
+  };
+}
+bindBulk();
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;
+  const cards=[...document.querySelectorAll('.card')]; const idx=cards.findIndex(c=>+c.dataset.i===focusId);
+  if(['1','y','Y'].includes(e.key)&&focusId!==null){judge(focusId,'y'); e.preventDefault();}
+  else if(['2','n','N'].includes(e.key)&&focusId!==null){judge(focusId,'n'); e.preventDefault();}
+  else if(['3','u','U','?'].includes(e.key)&&focusId!==null){judge(focusId,'u'); e.preventDefault();}
+  else if(e.key==='ArrowRight'&&idx<cards.length-1){setFocus(+cards[idx+1].dataset.i); e.preventDefault();}
+  else if(e.key==='ArrowLeft'&&idx>0){setFocus(+cards[idx-1].dataset.i); e.preventDefault();}
+});
+window.addEventListener('resize',paint);
+render(false);
+(async()=>{
+  try{ db=window.claude? await window.claude.use('db'):null; }catch(e){db=null}
+  if(!db){ $('#save').textContent='判断保存在本浏览器（可导出）';
+    $('#save').insertAdjacentHTML('afterend',' <button class="btn" id="exportBtn">导出判断 / Export labels (JSON)</button>');
+    $('#exportBtn').onclick=()=>{const o={r1:MODES.r1.label,r2:MODES.r2.label};const b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='review_labels.json';a.click();};
+    return; }
+  $('#save').textContent='已连接';
+  for(const k of ['r1','r2']){
+    db.collection(MODES[k].col).onSnapshot(snap=>{
+      let changed=false; const lab=MODES[k].label;
+      for(const d of snap.docs){ const s=+d.id.split('_')[1]; if(pending[k][s]>0) continue;
+        const L=(d.data()||{}).labels||{};
+        for(let i=s*G*G;i<Math.min(NALL,(s+1)*G*G);i++){const key=cid(i);
+          if(L[key]&&lab[key]!==L[key]){lab[key]=L[key]; changed=true;}
+          else if(!L[key]&&lab[key]){delete lab[key]; changed=true;}}
+      }
+      if(changed){ lsSet(k); if(k===mode) render(true); }
+    },e=>showWarn('无法读取已保存的判断（'+e.code+'），刷新页面再试。'));
+  }
+})();
+</script>
